@@ -20,7 +20,7 @@ def render_modelos_rf():
     VARIAVEL_CMAP = "Spectral_r"  # Spectral invertida: baixos = azul, altos = vermelho
 
     LIMITES_CLASSES = [0.0, 20.0, 30.0, 40.0, 50.0, np.inf]
-    ROTULOS_CLASSES = ["0 – 20", "20 – 30", "30 – 40", "40 – 50", "50 – Acima"]
+    ROTULOS_CLASSES = ["0 – 20", "20 – 30", "30 – 40", "40 – 50", "50 – Higher"]
     N_CLASSES = len(ROTULOS_CLASSES)
 
     OPACIDADE_BASE_PCT = 30
