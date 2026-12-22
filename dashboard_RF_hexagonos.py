@@ -343,7 +343,7 @@ def render_modelos_rf():
     col_mapa, col_graficos = st.columns([3, 2], gap="medium")
 
     with col_mapa:
-        st.subheader("Street Distribution")
+        st.subheader("Comparison between observed and inferred data")
         st.pydeck_chart(deck, width="stretch")
 
         blocos_html = []
