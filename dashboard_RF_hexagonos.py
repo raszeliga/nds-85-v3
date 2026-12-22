@@ -17,7 +17,7 @@ def render_modelos_rf():
     VARIAVEL_COLUNA = "V85 - Random Forest"
     VARIAVEL_LABEL = "Speed"
     VARIAVEL_UNIDADE = "km/h"
-    VARIAVEL_CMAP = "turbo_r"  # Turbo invertida: baixos = azul, altos = vermelho
+    VARIAVEL_CMAP = "Spectral_r"  # Spectral invertida: baixos = azul, altos = vermelho
 
     LIMITES_CLASSES = [0.0, 20.0, 30.0, 40.0, 50.0, np.inf]
     ROTULOS_CLASSES = ["0 – 20", "20 – 30", "30 – 40", "40 – 50", "50 – Acima"]
@@ -168,7 +168,7 @@ def render_modelos_rf():
         tile_size=256,
         pickable=False
     )
-
+    # Base (30% preenchimento): contorno cinza claro
     camada_modelos = pdk.Layer(
         "GeoJsonLayer",
         gdf_modelos_plot.__geo_interface__,
@@ -176,7 +176,7 @@ def render_modelos_rf():
         stroked=True,
         filled=True,
         get_fill_color="properties.fill_color",
-        get_line_color=[180, 180, 180, 60],
+        get_line_color=[210, 210, 210, 90],
         line_width_min_pixels=0.5,
         pickable=True,
         auto_highlight=True,
@@ -196,7 +196,7 @@ def render_modelos_rf():
 
     camadas_mapa = [camada_esri_base, camada_modelos, camada_limite]
 
-    # Camadas opcionais (100% de opacidade)
+    # Camadas opcionais (100% de opacidade) contorno cinza claro
     if mostrar_inferidos:
         camadas_mapa.append(
             pdk.Layer(
@@ -206,7 +206,7 @@ def render_modelos_rf():
                 stroked=True,
                 filled=True,
                 get_fill_color="properties.fill_color",
-                get_line_color=[40, 40, 40, 220],
+                get_line_color=[195, 195, 195, 190],
                 line_width_min_pixels=1.2,
                 pickable=True,
                 auto_highlight=True,
@@ -223,7 +223,7 @@ def render_modelos_rf():
                 stroked=True,
                 filled=True,
                 get_fill_color="properties.fill_color",
-                get_line_color=[15, 15, 15, 255],
+                get_line_color=[180, 180, 180, 220], # Contorno: cinza claro levemente mais definido para destacar
                 line_width_min_pixels=1.8,
                 pickable=True,
                 auto_highlight=True,
@@ -368,7 +368,7 @@ def render_modelos_rf():
             <div style="font-family: sans-serif; padding: 10px 12px; background: rgba(248, 248, 248, 0.95); border-radius: 6px; border: 1px solid #dcdcdc;">
                 <div style="display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 13px; font-weight: 600; color: #222;">
                     <span>Speed-related risk{unidade_txt}: {VARIAVEL_LABEL}</span>
-                    <span style="font-weight: normal; color: #666; font-size: 11px;">Turbo Inverted (5 Classes) | Base: 30% | Max: {vmax_txt}</span>
+                    <span style="font-weight: normal; color: #666; font-size: 11px;">Spectral Inverted (5 Classes) | Base: 30% | Max: {vmax_txt}</span>
                 </div>
                 <div style="display: flex; width: 100%;">{"".join(blocos_html)}</div>
             </div>
@@ -409,7 +409,7 @@ def render_modelos_rf():
         with st.container(border=False):
             st.markdown("About the Database")
             st.markdown("""
-- **V85 - Random Forest:** 85th percentile speed estimate for each segment/period.
+- **V85 - Random Forest:** 85th percentile speed estimate for each segment.
 - **Base Layer:** Translucent (~30% opacity) to allow visual contrast with active overlays.
 - **Inferred / Measured:** Optional 100% opacity layers toggled via the sidebar.
 - **Scope:** Municipality of Curitiba / Urban Limits.
