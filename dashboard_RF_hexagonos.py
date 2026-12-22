@@ -31,7 +31,7 @@ from matplotlib.colors import BoundaryNorm, ListedColormap
 # list(colormaps)
 
 def render_modelos_rf():
-    st.title("Random Forest Model Viewer (Streets)")
+    st.title("Random Forest Model Viewer")
         
     # 0. Dicionário de Configurações
     # ==============================================================================
