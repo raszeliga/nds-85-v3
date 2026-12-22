@@ -89,7 +89,7 @@ def render_modelos_rf():
     mostrar_bairros = st.sidebar.checkbox("Neighborhoods Boundaries", value=False)
 
     # ==========================================================================
-    # 3. ESCALA TURBO INVERTIDA (5 CLASSES FIXAS) E PREPARAÇÃO DAS CAMADAS
+    # 3. ESCALA SPECTRAL INVERTIDA (5 CLASSES FIXAS) E PREPARAÇÃO DAS CAMADAS
     # ==========================================================================
     cmap_base = plt.colormaps[VARIAVEL_CMAP]
     # Amostragem levemente afastada dos extremos para evitar saturação excessiva
