@@ -16,7 +16,7 @@ from dashboard_fatores import render_fatores
 from dashboard_observed_sincronizados import render_observed_sincronizados
 from dashboard_observed_hours import render_observed_hours
 from dashboard_modelos_sincronizados import render_modelos_sincronizados
-from dashboard_ruas import render_ruas_rf
+from dashboard_RF_hexagonos import render_modelos_rf
 import streamlit as st
 
 st.set_page_config(layout="wide", page_title="Urban Spatial Analysis")
@@ -28,7 +28,7 @@ menu_modulo = st.sidebar.selectbox(
      "Observed Speeds (Comparison)",
      "Contributing Factors",
      "Predictive Models (Comparison)",
-     "Predictive Model - Streets (Random Forest)"
+     "Predictive Model - (Random Forest)"
      ],
 )
 
@@ -42,5 +42,5 @@ elif menu_modulo == "Contributing Factors":
   render_fatores()
 elif menu_modulo == "Predictive Models (Comparison)":
   render_modelos_sincronizados()
-elif menu_modulo == "Predictive Model - Streets (Random Forest)":
-  render_ruas_rf()
+elif menu_modulo == "Predictive Model - (Random Forest)":
+  render_modelos_rf()
