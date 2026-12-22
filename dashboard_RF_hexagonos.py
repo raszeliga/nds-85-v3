@@ -1,101 +1,81 @@
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""
-Created on Tue Sep 22 10:35:53 2026
-
-@author: rafaelszeliga
-"""
-
-### MODELO COM HEZÁGONOS PARA LIGAR E DESLIGAR AS ÁREAS COLETADAS EM CAMPO E AS ÁREAS INFERIDAS PELO MODELO RF ###
-### EM SUBSTITUIÇÃO AO MODELO DE RUA QUE ESTÁ SENDO REVISTO COM MODELO RF PRÓPRIO ###
-
-# para rodar no streamlit
-#### para rodar no terminal:
-#### streamlit run teste-02.py
-
-# pip install pydeck
-# pip install mapclassify
-
 import streamlit as st
 import pandas as pd
 import geopandas as gpd
 import pydeck as pdk
 import matplotlib.pyplot as plt
-import matplotlib.colors as mcolors
 import numpy as np
 import streamlit.components.v1 as components
-import mapclassify
 from matplotlib.colors import BoundaryNorm, ListedColormap
 
-# from matplotlib import colormaps
-# list(colormaps)
 
 def render_modelos_rf():
     st.title("Random Forest Model Viewer")
-        
-    # 0. Dicionário de Configurações
-    # ==============================================================================
-    # CONFIGURAÇÃO FIXA DA VARIÁVEL ÚNICA
-    # ==============================================================================
-    VARIAVEL_COLUNA = "V85 RF"   # Nome exato da coluna no GPKG
-    VARIAVEL_LABEL = "Speed"     # Rótulo de exibição
-    VARIAVEL_UNIDADE = "km/h"    # Unidade de medida
-    VARIAVEL_CMAP = "YlOrRd"     # Paleta Matplotlib
-    
-    # Função auxiliar: converte '#RRGGBB' para [R, G, B, 255]
+
+    # ==========================================================================
+    # 0. CONFIGURAÇÃO FIXA DA VARIÁVEL E FAIXAS
+    # ==========================================================================
+    VARIAVEL_COLUNA = "V85 - Random Forest"
+    VARIAVEL_LABEL = "Speed"
+    VARIAVEL_UNIDADE = "km/h"
+    VARIAVEL_CMAP = "turbo_r"  # Turbo invertida: baixos = azul, altos = vermelho
+
+    LIMITES_CLASSES = [0.0, 20.0, 30.0, 40.0, 50.0, np.inf]
+    ROTULOS_CLASSES = ["0 – 20", "20 – 30", "30 – 40", "40 – 50", "50 – Acima"]
+    N_CLASSES = len(ROTULOS_CLASSES)
+
+    OPACIDADE_BASE_PCT = 30
+    ALPHA_BASE = int(round(255 * (OPACIDADE_BASE_PCT / 100.0)))  # ~77
+    ALPHA_DESTAQUE = 255  # 100% para inferidos e medidos
+
     def hex_to_rgba(hex_str, alpha=255):
         hex_str = hex_str.lstrip("#")
         return [int(hex_str[i:i+2], 16) for i in (0, 2, 4)] + [alpha]
-    
-    # 1. Carregamento dos Dados
+
+    # ==========================================================================
+    # 1. CARREGAMENTO DOS DADOS
+    # ==========================================================================
     @st.cache_data(ttl=600)
     def carregar_camada(caminho_gpkg):
         gdf = gpd.read_file(caminho_gpkg)
         if gdf.crs is None or gdf.crs.to_epsg() != 4326:
             gdf = gdf.to_crs(epsg=4326)
         return gdf
-    
-    # Caminhos dos arquivos
-    caminho_modelos = "https://github.com/raszeliga/nds-85-v3/raw/refs/heads/main/gpkg/gdf_dash_modelos.gpkg"
-    caminho_modelos_inferidos = "https://github.com/raszeliga/nds-85-v3/raw/refs/heads/main/gpkg/gdf_dash_modelos_inferidos.gpkg"
-    caminho_modelos_medidos = "https://github.com/raszeliga/nds-85-v3/raw/refs/heads/main/gpkg/gdf_dash_modelos_medidos.gpkg"
+
+    caminho_modelos = "https://github.com/raszeliga/nds-85-v3/raw/refs/heads/main/gpkg/modelos_rf/gdf_dash_modelo_RF.gpkg"
+    caminho_modelos_inferidos = "https://github.com/raszeliga/nds-85-v3/raw/refs/heads/main/gpkg/modelos_rf/gdf_dash_modelo_RF_inferido.gpkg"
+    caminho_modelos_medidos = "https://github.com/raszeliga/nds-85-v3/raw/refs/heads/main/gpkg/modelos_rf/gdf_dash_modelo_RF_observado.gpkg"
     caminho_limite = "https://github.com/raszeliga/nds-85/raw/refs/heads/main/gpkg/bairros_dissolvido.gpkg"
     caminho_bairros = "https://github.com/raszeliga/nds-85/raw/refs/heads/main/gpkg/divisa_bairros_2.gpkg"
-    
-    # Caminhos dos corredores de transporte
+
     caminho_biarticulado = "https://github.com/raszeliga/nds-85/raw/refs/heads/main/gpkg/eixos_biarticulados_dissolv_v3a.gpkg"
     caminho_linha_verde = "https://github.com/raszeliga/nds-85/raw/refs/heads/main/gpkg/Linha_Verde_Dissolv_2.gpkg"
     caminho_contorno = "https://github.com/raszeliga/nds-85/raw/refs/heads/main/gpkg/Contorno_dissolv.gpkg"
     caminho_br277 = "https://github.com/raszeliga/nds-85/raw/refs/heads/main/gpkg/BR-277.gpkg"
     caminho_comend = "https://github.com/raszeliga/nds-85/raw/refs/heads/main/gpkg/comend_franco.gpkg"
-    
+
     try:
         gdf_modelos = carregar_camada(caminho_modelos)
         gdf_inferidos = carregar_camada(caminho_modelos_inferidos)
         gdf_medidos = carregar_camada(caminho_modelos_medidos)
         gdf_limite = carregar_camada(caminho_limite)
         gdf_bairros = carregar_camada(caminho_bairros)
-        
+
         gdf_biarticulado = carregar_camada(caminho_biarticulado)
         gdf_linha_verde = carregar_camada(caminho_linha_verde)
         gdf_contorno = carregar_camada(caminho_contorno)
         gdf_277 = carregar_camada(caminho_br277)
         gdf_comend = carregar_camada(caminho_comend)
-    
     except Exception as e:
         st.error(f"Erro ao carregar os arquivos GPKG: {e}")
         st.stop()
-    
-    # 2. Sidebar - Controles
-    st.sidebar.header("Layer Styling")
-    opacidade_pct = st.sidebar.slider(
-        "Opacity (%)", 
-        min_value=0, 
-        max_value=100, 
-        value=100,  # mantém o padrão original de 65%
-        step=5
-    )
-    
+
+    # ==========================================================================
+    # 2. SIDEBAR - CONTROLES
+    # ==========================================================================
+    st.sidebar.header("Model Layers")
+    mostrar_inferidos = st.sidebar.checkbox("Inferred (100% opacity)", value=False)
+    mostrar_medidos = st.sidebar.checkbox("Measured / Observed (100% opacity)", value=False)
+
     st.sidebar.markdown("---")
     st.sidebar.header("Transportation Corridors")
     mostrar_biarticulado = st.sidebar.checkbox(r"$\textcolor{#D00000}{\text{━━━}}$ Structuring Axes", value=False)
@@ -103,79 +83,82 @@ def render_modelos_rf():
     mostrar_contorno = st.sidebar.checkbox(r"$\textcolor{#e9ed13}{\text{━━━}}$ Ringroad", value=False)
     mostrar_277 = st.sidebar.checkbox(r"$\textcolor{#5E17EB}{\text{━━━}}$ BR-277 Roadway", value=False)
     mostrar_comend = st.sidebar.checkbox(r"$\textcolor{#1C1C1E}{\text{━━━}}$ Comendador Franco Avenue", value=False)
-    
+
     st.sidebar.markdown("---")
     st.sidebar.header("Administrative Divisions")
     mostrar_bairros = st.sidebar.checkbox("Neighborhoods Boundaries", value=False)
-    
-    # 3. Processamento de Cores e Métricas
-    alpha_hex = int(255 * (opacidade_pct / 100.0)) # grau de transparência
-    dados_coluna = pd.to_numeric(gdf_modelos[VARIAVEL_COLUNA], errors="coerce")
-    
-    # Isola valores estritamente positivos (maiores que 0)
-    valores_pos = dados_coluna[dados_coluna > 0].dropna()
-    colormap_base = plt.colormaps[VARIAVEL_CMAP]
-    
-    N_CLASSES = 5
-    
-    if not valores_pos.empty:
-        # Ajusta k caso a coluna tenha menos de 5 valores únicos distintos
-        k_ajustado = min(N_CLASSES, valores_pos.nunique())
-        
-        # Algoritmo de Jenks
-        jenks = mapclassify.NaturalBreaks(valores_pos, k=k_ajustado)
-        
-        # Cria os limites de corte (bins) incluindo o valor mínimo
-        bins = [float(valores_pos.min())] + [float(b) for b in jenks.bins]
-        
-        # Remove duplicatas e ordena para evitar erro no BoundaryNorm
-        bins = sorted(list(set(bins)))
-        if len(bins) < 2:
-            bins = [float(valores_pos.min()), float(valores_pos.max()) + 1]
-            
-        n_intervalos = len(bins) - 1
-        
-        # --- CORTE DO TOM CLARO ---
-        # Amostra de 0.25 (segundo tom/mais vivo) até 1.0 (tom mais escuro)
-        amostras = np.linspace(0.25, 1.0, n_intervalos)
-        cores_ajustadas = colormap_base(amostras)
-        colormap = ListedColormap(cores_ajustadas)
-        
-        norm = BoundaryNorm(bins, ncolors=colormap.N, clip=True)
-        vmax = float(valores_pos.max())
-    else:
-        bins = [0.0, 1.0]
-        colormap = colormap_base
-        norm = mcolors.Normalize(vmin=0, vmax=1)
-        vmax = 0.0
 
-    def mapear_cor_jenks(val):
-        if pd.isna(val) or val <= 0:
-            return [0, 0, 0, 0]
-        r, g, b, _ = colormap(norm(val))
-        return [int(r * 255), int(g * 255), int(b * 255), alpha_hex]
+    # ==========================================================================
+    # 3. ESCALA TURBO INVERTIDA (5 CLASSES FIXAS) E PREPARAÇÃO DAS CAMADAS
+    # ==========================================================================
+    cmap_base = plt.colormaps[VARIAVEL_CMAP]
+    # Amostragem levemente afastada dos extremos para evitar saturação excessiva
+    cores_rgb = cmap_base(np.linspace(0.08, 0.92, N_CLASSES))[:, :3]
+    colormap = ListedColormap(cores_rgb)
+    norm = BoundaryNorm(LIMITES_CLASSES, ncolors=N_CLASSES)
 
-    gdf_modelos["fill_color"] = dados_coluna.apply(mapear_cor_jenks)
-    
-    gdf_modelos["valor_formatado"] = dados_coluna.apply(
-        lambda x: f"{x:.2f}" if pd.notnull(x) else "N/A"
+    def preparar_camada_velocidade(gdf, coluna, alpha):
+        gdf_prep = gdf.copy()
+        if coluna not in gdf_prep.columns:
+            st.warning(f"Coluna '{coluna}' não encontrada em uma das camadas.")
+            gdf_prep["fill_color"] = [[0, 0, 0, 0]] * len(gdf_prep)
+            gdf_prep["valor_formatado"] = "N/A"
+            gdf_prep["camada_origem"] = "N/A"
+            return gdf_prep, pd.Series(dtype=float)
+
+        serie = pd.to_numeric(gdf_prep[coluna], errors="coerce")
+
+        def to_rgba(val):
+            if pd.isna(val) or val < 0:
+                return [0, 0, 0, 0]
+            idx = int(np.clip(norm(val), 0, N_CLASSES - 1))
+            r, g, b = cores_rgb[idx]
+            return [int(r * 255), int(g * 255), int(b * 255), alpha]
+
+        gdf_prep["fill_color"] = serie.apply(to_rgba)
+        gdf_prep["valor_formatado"] = serie.apply(
+            lambda x: f"{x:.2f}" if pd.notnull(x) else "N/A"
+        )
+        return gdf_prep, serie
+
+    gdf_modelos_plot, serie_modelos = preparar_camada_velocidade(
+        gdf_modelos, VARIAVEL_COLUNA, ALPHA_BASE
     )
+    gdf_modelos_plot["camada_origem"] = "Model (Base - 30%)"
 
-    # 4. Ajuste da Câmera
-    bounds = gdf_limite.total_bounds
-    centro_lat = (bounds[1] + bounds[3]) / 2
-    centro_lon = (bounds[0] + bounds[2]) / 2
-    
+    gdf_inferidos_plot, _ = preparar_camada_velocidade(
+        gdf_inferidos, VARIAVEL_COLUNA, ALPHA_DESTAQUE
+    )
+    gdf_inferidos_plot["camada_origem"] = "Inferred (100%)"
+
+    gdf_medidos_plot, _ = preparar_camada_velocidade(
+        gdf_medidos, VARIAVEL_COLUNA, ALPHA_DESTAQUE
+    )
+    gdf_medidos_plot["camada_origem"] = "Measured (100%)"
+
+    # ==========================================================================
+    # 4. CÂMERA CENTRALIZADA EM gdf_modelos
+    # ==========================================================================
+    bounds_fonte = gdf_modelos if not gdf_modelos.empty else gdf_limite
+    minx, miny, maxx, maxy = bounds_fonte.total_bounds
+    centro_lat = (miny + maxy) / 2
+    centro_lon = (minx + maxx) / 2
+
     view_state = pdk.ViewState(
         latitude=centro_lat,
         longitude=centro_lon,
-        zoom=10,
+        zoom=10.5,
         pitch=0
     )
-    
-    # 5. Configuração das Camadas PyDeck
-    url_esri_gray = "https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}"
-    
+
+    # ==========================================================================
+    # 5. CAMADAS PYDECK
+    # ==========================================================================
+    url_esri_gray = (
+        "https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/"
+        "World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}"
+    )
+
     camada_esri_base = pdk.Layer(
         "TileLayer",
         id="esri-gray-canvas",
@@ -185,21 +168,21 @@ def render_modelos_rf():
         tile_size=256,
         pickable=False
     )
-    
-    camada_hex = pdk.Layer(
+
+    camada_modelos = pdk.Layer(
         "GeoJsonLayer",
-        gdf_modelos.__geo_interface__,
-        id="layer-hex",
+        gdf_modelos_plot.__geo_interface__,
+        id="layer-modelos-base",
         stroked=True,
         filled=True,
         get_fill_color="properties.fill_color",
-        get_line_color=[180, 180, 180, 80],
+        get_line_color=[180, 180, 180, 60],
         line_width_min_pixels=0.5,
         pickable=True,
         auto_highlight=True,
-        highlight_color=[255, 255, 0, 200]
+        highlight_color=[255, 255, 0, 180]
     )
-    
+
     camada_limite = pdk.Layer(
         "GeoJsonLayer",
         gdf_limite.__geo_interface__,
@@ -210,97 +193,141 @@ def render_modelos_rf():
         line_width_min_pixels=1.2,
         pickable=False
     )
-    
-    camadas_mapa = [camada_esri_base, camada_hex, camada_limite]
-    
+
+    camadas_mapa = [camada_esri_base, camada_modelos, camada_limite]
+
+    # Camadas opcionais (100% de opacidade)
+    if mostrar_inferidos:
+        camadas_mapa.append(
+            pdk.Layer(
+                "GeoJsonLayer",
+                gdf_inferidos_plot.__geo_interface__,
+                id="layer-inferidos",
+                stroked=True,
+                filled=True,
+                get_fill_color="properties.fill_color",
+                get_line_color=[40, 40, 40, 220],
+                line_width_min_pixels=1.2,
+                pickable=True,
+                auto_highlight=True,
+                highlight_color=[0, 255, 255, 255]
+            )
+        )
+
+    if mostrar_medidos:
+        camadas_mapa.append(
+            pdk.Layer(
+                "GeoJsonLayer",
+                gdf_medidos_plot.__geo_interface__,
+                id="layer-medidos",
+                stroked=True,
+                filled=True,
+                get_fill_color="properties.fill_color",
+                get_line_color=[15, 15, 15, 255],
+                line_width_min_pixels=1.8,
+                pickable=True,
+                auto_highlight=True,
+                highlight_color=[255, 0, 255, 255]
+            )
+        )
+
+    # Corredores de transporte
     if mostrar_biarticulado:
-        layer_biarticulado = pdk.Layer(
-            "GeoJsonLayer",
-            gdf_biarticulado.__geo_interface__,
-            id="layer-biarticulado",
-            stroked=True,
-            filled=False,
-            get_line_color=hex_to_rgba("#D00000", 255),  # Eixos Biarticulado
-            line_width_min_pixels=2.5,
-            pickable=False
+        camadas_mapa.append(
+            pdk.Layer(
+                "GeoJsonLayer",
+                gdf_biarticulado.__geo_interface__,
+                id="layer-biarticulado",
+                stroked=True,
+                filled=False,
+                get_line_color=hex_to_rgba("#D00000", 255),
+                line_width_min_pixels=2.5,
+                pickable=False
+            )
         )
-        camadas_mapa.append(layer_biarticulado)
-    
+
     if mostrar_linha_verde:
-        layer_linha_verde = pdk.Layer(
-            "GeoJsonLayer",
-            gdf_linha_verde.__geo_interface__,
-            id="layer-linha-verde",
-            stroked=True,
-            filled=False,
-            get_line_color=hex_to_rgba("#009E60", 255),  # Linha Verde
-            line_width_min_pixels=2.5,
-            pickable=False
+        camadas_mapa.append(
+            pdk.Layer(
+                "GeoJsonLayer",
+                gdf_linha_verde.__geo_interface__,
+                id="layer-linha-verde",
+                stroked=True,
+                filled=False,
+                get_line_color=hex_to_rgba("#009E60", 255),
+                line_width_min_pixels=2.5,
+                pickable=False
+            )
         )
-        camadas_mapa.append(layer_linha_verde)
-    
+
     if mostrar_contorno:
-        layer_contorno = pdk.Layer(
-            "GeoJsonLayer",
-            gdf_contorno.__geo_interface__,
-            id="layer-contorno",
-            stroked=True,
-            filled=False,
-            get_line_color=hex_to_rgba("#e9ed13", 255),  # Contorno Rodoviário
-            line_width_min_pixels=3.5,
-            pickable=False
+        camadas_mapa.append(
+            pdk.Layer(
+                "GeoJsonLayer",
+                gdf_contorno.__geo_interface__,
+                id="layer-contorno",
+                stroked=True,
+                filled=False,
+                get_line_color=hex_to_rgba("#e9ed13", 255),
+                line_width_min_pixels=3.5,
+                pickable=False
+            )
         )
-        camadas_mapa.append(layer_contorno)
-        
+
     if mostrar_277:
-        layer_277 = pdk.Layer(
-            "GeoJsonLayer",
-            gdf_277.__geo_interface__,
-            id="layer-277",
-            stroked=True,
-            filled=False,
-            get_line_color=hex_to_rgba("#5E17EB", 255),  # BR-277
-            line_width_min_pixels=2.0,
-            pickable=False
+        camadas_mapa.append(
+            pdk.Layer(
+                "GeoJsonLayer",
+                gdf_277.__geo_interface__,
+                id="layer-277",
+                stroked=True,
+                filled=False,
+                get_line_color=hex_to_rgba("#5E17EB", 255),
+                line_width_min_pixels=2.0,
+                pickable=False
+            )
         )
-        camadas_mapa.append(layer_277)
-        
+
     if mostrar_comend:
-        layer_comend = pdk.Layer(
-            "GeoJsonLayer",
-            gdf_comend.__geo_interface__,
-            id="layer-comend",
-            stroked=True,
-            filled=False,
-            get_line_color=hex_to_rgba("#1C1C1E", 255),  # Av. das Torres
-            line_width_min_pixels=2.0,
-            pickable=False
+        camadas_mapa.append(
+            pdk.Layer(
+                "GeoJsonLayer",
+                gdf_comend.__geo_interface__,
+                id="layer-comend",
+                stroked=True,
+                filled=False,
+                get_line_color=hex_to_rgba("#1C1C1E", 255),
+                line_width_min_pixels=2.0,
+                pickable=False
+            )
         )
-        camadas_mapa.append(layer_comend)
-        
+
     if mostrar_bairros:
-     layer_bairros = pdk.Layer(
-         "GeoJsonLayer",
-         gdf_bairros.__geo_interface__,
-         id="layer-bairros",
-         stroked=True,
-         filled=False,
-         get_line_color=[100, 100, 100, 160],
-         line_width_min_pixels=0.8,
-         pickable=False
-     )
-     camadas_mapa.append(layer_bairros)
-        
-    # Tooltip dinâmico com a unidade correspondente
+        camadas_mapa.append(
+            pdk.Layer(
+                "GeoJsonLayer",
+                gdf_bairros.__geo_interface__,
+                id="layer-bairros",
+                stroked=True,
+                filled=False,
+                get_line_color=[100, 100, 100, 160],
+                line_width_min_pixels=0.8,
+                pickable=False
+            )
+        )
+
     texto_unidade = f" {VARIAVEL_UNIDADE}" if VARIAVEL_UNIDADE else ""
     deck = pdk.Deck(
         layers=camadas_mapa,
         initial_view_state=view_state,
         map_style=None,
         tooltip={
-            "html": f"<b>{VARIAVEL_LABEL}:</b> {{valor_formatado}}{texto_unidade}",
+            "html": (
+                "<b>Layer:</b> {camada_origem}<br/>"
+                f"<b>{VARIAVEL_LABEL}:</b> {{valor_formatado}}{texto_unidade}"
+            ),
             "style": {
-                "backgroundColor": "rgba(20, 20, 20, 0.85)",
+                "backgroundColor": "rgba(20, 20, 20, 0.88)",
                 "color": "#ffffff",
                 "fontFamily": "sans-serif",
                 "fontSize": "11px",
@@ -309,60 +336,51 @@ def render_modelos_rf():
             }
         }
     )
-    
-    # 6. Layout Principal: 2 Colunas (60% Mapa, 40% Estatística)
+
+    # ==========================================================================
+    # 6. LAYOUT PRINCIPAL: MAPA + LEGENDA + ESTATÍSTICAS
+    # ==========================================================================
     col_mapa, col_graficos = st.columns([3, 2], gap="medium")
-    
-    # ======================== COLUNA DA ESQUERDA: MAPA + LEGENDA ========================
+
     with col_mapa:
         st.subheader("Street Distribution")
-        st.pydeck_chart(deck, width='stretch')
-    
-        # Geração dos blocos de legenda para as classes de Jenks
+        st.pydeck_chart(deck, width="stretch")
+
         blocos_html = []
-        num_intervalos = len(bins) - 1
-        
-        for i in range(num_intervalos):
-            val_inf = bins[i]
-            val_sup = bins[i+1]
-            
-            # Pega exatamente a cor da i-ésima classe criada
-            r, g, b, _ = colormap(i)
-            cor_rgb = f"rgb({int(r*255)}, {int(g*255)}, {int(b*255)})"
-            
-            if val_sup.is_integer() and val_inf.is_integer():
-                label_classe = f"{int(val_inf)} – {int(val_sup)}"
-            else:
-                label_classe = f"{val_inf:.1f} – {val_sup:.1f}"
-            
-            bloco = f"""
-            <div style="flex: 1; text-align: center; margin: 0 2px;">
-                <div style="background: {cor_rgb}; height: 16px; border-radius: 3px; border: 1px solid #666; box-shadow: inset 0 1px 2px rgba(0,0,0,0.15);"></div>
-                <span style="font-size: 10px; color: #333; font-family: -apple-system, sans-serif; display: block; margin-top: 4px; font-weight: 500;">{label_classe}</span>
-            </div>
-            """
-            blocos_html.append(bloco)
-            
-        legenda_blocos = "".join(blocos_html)
+        for i, rotulo in enumerate(ROTULOS_CLASSES):
+            r, g, b = cores_rgb[i]
+            cor_rgb = f"rgb({int(r * 255)}, {int(g * 255)}, {int(b * 255)})"
+            blocos_html.append(
+                f"""
+                <div style="flex: 1; text-align: center; margin: 0 2px;">
+                    <div style="background: {cor_rgb}; height: 16px; border-radius: 3px; border: 1px solid #666;"></div>
+                    <span style="font-size: 10px; color: #333; font-family: -apple-system, sans-serif; display: block; margin-top: 4px; font-weight: 500;">{rotulo}</span>
+                </div>
+                """
+            )
+
+        serie_limpa = serie_modelos.dropna()
+        vmax_txt = f"{serie_limpa.max():.1f}" if not serie_limpa.empty else "N/A"
         unidade_txt = f" ({VARIAVEL_UNIDADE})" if VARIAVEL_UNIDADE else ""
-        
-        components.html(f"""
+
+        components.html(
+            f"""
             <div style="font-family: sans-serif; padding: 10px 12px; background: rgba(248, 248, 248, 0.95); border-radius: 6px; border: 1px solid #dcdcdc;">
                 <div style="display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 13px; font-weight: 600; color: #222;">
                     <span>Speed-related risk{unidade_txt}: {VARIAVEL_LABEL}</span>
-                    <span style="font-weight: normal; color: #666; font-size: 11px;">Jenks ({len(bins)-1} Classes) | Max: {vmax:.1f}</span>
+                    <span style="font-weight: normal; color: #666; font-size: 11px;">Turbo Inverted (5 Classes) | Base: 30% | Max: {vmax_txt}</span>
                 </div>
                 <div style="display: flex; width: 100%;">{"".join(blocos_html)}</div>
             </div>
-        """, height=90)
-    
-    # ======================== COLUNA DA DIREITA: ESTATÍSTICAS ========================
+            """,
+            height=90
+        )
+
     with col_graficos:
         st.subheader(f"Distribution: {VARIAVEL_LABEL}")
-        
-        serie_limpa = dados_coluna.dropna()
-       
-        st.markdown("""
+
+        st.markdown(
+            """
             <style>
             [data-testid="stMetricValue"] {
                 font-size: 1.35rem !important;
@@ -372,31 +390,30 @@ def render_modelos_rf():
                 font-size: 0.85rem !important;
             }
             </style>
-        """, unsafe_allow_html=True)
-        
-        # Linha 1: Medidas de tendência central e contagem
-        m1, m2, m3 = st.columns(3)
-        m1.metric("Mean", f"{serie_limpa.mean():.2f}")
-        m2.metric("Median", f"{serie_limpa.median():.2f}")
-        m3.metric("Std Dev", f"{serie_limpa.std():.2f}")
-        
-        # Linha 2: Extremos e total
-        m4, m5, m6 = st.columns(3)
-        m4.metric("Minimum", f"{serie_limpa.min():.2f}")
-        m5.metric("Maximum", f"{serie_limpa.max():.2f}")
-        
-        
-        # --- CAIXA DE TEXTO FIXA ---
+            """,
+            unsafe_allow_html=True
+        )
+
+        if not serie_limpa.empty:
+            m1, m2, m3 = st.columns(3)
+            m1.metric("Mean", f"{serie_limpa.mean():.2f}")
+            m2.metric("Median", f"{serie_limpa.median():.2f}")
+            m3.metric("Std Dev", f"{serie_limpa.std():.2f}")
+
+            m4, m5, _ = st.columns(3)
+            m4.metric("Minimum", f"{serie_limpa.min():.2f}")
+            m5.metric("Maximum", f"{serie_limpa.max():.2f}")
+        else:
+            st.info("Sem valores numéricos válidos para exibir estatísticas.")
+
         with st.container(border=False):
             st.markdown("About the Database")
             st.markdown("""
-            - **V85:** represents the 85th percentile speed for each time period (only considered speeds that exceed 5 km/h).
-            - **Street Distribution:** Based on Hexagonal grid H3 Resolution 9 (the hexagons are approximately 200m on each side)
-            - **Scope:** Municipality of Curitiba / Urban Limits
-            - **Linear Systems:** Main roads and public transport layers can be activated via the side menu to provide context for urban corridors
-            - **Data:** IPPUC / Municipal open data (2023–2026), OpenStreetMap (2026) and NDS-BR data
+- **V85 - Random Forest:** 85th percentile speed estimate for each segment/period.
+- **Base Layer:** Translucent (~30% opacity) to allow visual contrast with active overlays.
+- **Inferred / Measured:** Optional 100% opacity layers toggled via the sidebar.
+- **Scope:** Municipality of Curitiba / Urban Limits.
             """)
 
-    # Imagem única com todas as logos alinhadas à esquerda
-    st.write("")  # Espaçamento vertical discreto
+    st.write("")
     st.image("https://github.com/raszeliga/nds-85/blob/main/logos/logos-juntas-2.jpg?raw=true", width=650)
