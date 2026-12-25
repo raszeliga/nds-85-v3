@@ -410,7 +410,7 @@ def render_modelos_rf():
             st.markdown("About the Database")
             st.markdown("""
 - **V85 - Random Forest:** 85th percentile speed estimate for each segment.
-- **Base Layer:** Translucent (~30% opacity) to allow visual contrast with active overlays.
+- **Base Layer:** Visual contrast with active overlays.
 - **Inferred / Measured:** Optional 100% opacity layers toggled via the sidebar.
 - **Scope:** Municipality of Curitiba / Urban Limits.
             """)
