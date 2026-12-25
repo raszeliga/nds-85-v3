@@ -36,7 +36,7 @@ def render_modelos_sincronizados():
         return gdf
 
     # Caminhos dos arquivos
-    caminho_hex = "https://github.com/raszeliga/nds-85-v3/raw/refs/heads/main/gpkg/gdf_dash_modelos.gpkg"
+    #caminho_hex = "https://github.com/raszeliga/nds-85-v3/raw/refs/heads/main/gpkg/gdf_dash_modelos.gpkg"
     caminho_limite = "https://github.com/raszeliga/nds-85/raw/refs/heads/main/gpkg/bairros_dissolvido.gpkg"
     caminho_bairros = "https://github.com/raszeliga/nds-85/raw/refs/heads/main/gpkg/divisa_bairros_2.gpkg"
     caminho_biarticulado = "https://github.com/raszeliga/nds-85/raw/refs/heads/main/gpkg/eixos_biarticulados_dissolv_v3a.gpkg"
