@@ -18,6 +18,7 @@ from dashboard_observed_hours import render_observed_hours
 from dashboard_modelos_sincronizados import render_modelos_sincronizados
 from dashboard_RF_hexagonos import render_modelos_rf
 from dashboard_RF_hexagonos_tilt_3D import render_modelos_rf_tilt_3D
+from dashboard_ruas_RF import dashboard_ruas_RF
 import streamlit as st
 
 st.set_page_config(layout="wide", page_title="Urban Spatial Analysis")
@@ -30,7 +31,8 @@ menu_modulo = st.sidebar.selectbox(
      "Contributing Factors",
      "Predictive Models (Comparison)",
      "Model Viewer",
-     "Model 3D Viewer"
+     "3D Model Viewer",
+     "Streets Model"
      ],
 )
 
@@ -46,5 +48,7 @@ elif menu_modulo == "Predictive Models (Comparison)":
   render_modelos_sincronizados()
 elif menu_modulo == "Model Viewer":
   render_modelos_rf()
-elif menu_modulo == "Model 3D Viewer":
+elif menu_modulo == "3D Model Viewer":
   render_modelos_rf_tilt_3D()
+elif menu_modulo == "Streets Model":
+  dashboard_ruas_RF()
