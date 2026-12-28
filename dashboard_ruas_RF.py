@@ -66,7 +66,7 @@ def dashboard_ruas_RF():
         st.stop()
     
     # --- 2. SIDEBAR: SELETORES E CAMADAS ---
-    opcoes_velocidade = ["Observed Speeds - 85th", "Observed Speeds - Mean Speed", "Random Forest Model"]
+    opcoes_velocidade = ['V85', 'Mean Speed', 'V85 RF']
     colunas_disponiveis = [col for col in opcoes_velocidade if col in gdf_ruas.columns]
     
     if not colunas_disponiveis:
