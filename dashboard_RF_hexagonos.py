@@ -73,8 +73,8 @@ def render_modelos_rf():
     # 2. SIDEBAR - CONTROLES
     # ==========================================================================
     st.sidebar.header("Model Layers")
-    mostrar_inferidos = st.sidebar.checkbox("Inferred (100% opacity)", value=True)
-    mostrar_medidos = st.sidebar.checkbox("Measured / Observed (100% opacity)", value=True)
+    mostrar_inferidos = st.sidebar.checkbox("Inferred", value=True)
+    mostrar_medidos = st.sidebar.checkbox("Measured / Observed", value=True)
 
     st.sidebar.markdown("---")
     st.sidebar.header("Transportation Corridors")
