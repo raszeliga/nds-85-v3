@@ -17,7 +17,7 @@ def render_modelos_rf():
     VARIAVEL_COLUNA = "V85 - Random Forest"
     VARIAVEL_LABEL = "Speed"
     VARIAVEL_UNIDADE = "km/h"
-    VARIAVEL_CMAP = "Spectral_r"  # Spectral invertida: baixos = azul, altos = vermelho
+    VARIAVEL_CMAP = "YlOrRd"  # YlOrRd Reds Spectral_r
 
     LIMITES_CLASSES = [0.0, 20.0, 30.0, 40.0, 50.0, np.inf]
     ROTULOS_CLASSES = ["0 – 20", "20 – 30", "30 – 40", "40 – 50", "50 – Higher"]
