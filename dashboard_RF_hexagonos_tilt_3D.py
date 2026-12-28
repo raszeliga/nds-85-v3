@@ -74,7 +74,7 @@ def render_modelos_rf_tilt_3D():
     st.sidebar.markdown("---")
     st.sidebar.header("Camera")
     inclinacao_45 = st.sidebar.checkbox("3D Tilt (45°)", value=True)
-    extrudir_3d = st.sidebar.checkbox("Extrude by Speed", value=True)
+    extrude_3d = st.sidebar.checkbox("Extrude by Speed", value=True)
 
     st.sidebar.markdown("---")
     st.sidebar.header("Transportation Corridors")
@@ -116,7 +116,7 @@ def render_modelos_rf_tilt_3D():
             return [int(r * 255), int(g * 255), int(b * 255), alpha]
         
         def to_altura(val):
-            if not extrudir_3d or pd.isna(val) or val < 0:
+            if not extrude_3d or pd.isna(val) or val < 0:
                 return 0.0
             idx = int(np.clip(norm(val), 0, N_CLASSES - 1))
             return float(ALTURAS_CLASSES[idx])
@@ -192,7 +192,7 @@ def render_modelos_rf_tilt_3D():
         id="layer-modelos-base",
         stroked=True,
         filled=True,
-        extruded=extrudir_3d,
+        extruded=extrude_3d,
         wireframe=False,
         elevation_scale=1,
         get_fill_color="properties.fill_color",
@@ -204,7 +204,6 @@ def render_modelos_rf_tilt_3D():
         highlight_color=[255, 255, 0, 180]
     )
     ###
-
 
     camada_limite = pdk.Layer(
         "GeoJsonLayer",
