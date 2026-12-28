@@ -75,14 +75,18 @@ def render_modelos_rf():
     st.sidebar.header("Model Layers")
     mostrar_inferidos = st.sidebar.checkbox("Inferred", value=True)
     mostrar_medidos = st.sidebar.checkbox("Measured / Observed", value=True)
+    
+    st.sidebar.markdown("---")
+    st.sidebar.header("Camera")
+    inclinacao_45 = st.sidebar.checkbox("3D Tilt (45°)", value=False)
 
     st.sidebar.markdown("---")
     st.sidebar.header("Transportation Corridors")
-    mostrar_biarticulado = st.sidebar.checkbox(r"$\textcolor{#D00000}{\text{━━━}}$ Structuring Axes", value=False)
+    mostrar_biarticulado = st.sidebar.checkbox(r"$\textcolor{#0a0a0a}{\text{━━━}}$ Structuring Axes", value=False)
     mostrar_linha_verde = st.sidebar.checkbox(r"$\textcolor{#009E60}{\text{━━━}}$ Linha Verde Road", value=False)
     mostrar_contorno = st.sidebar.checkbox(r"$\textcolor{#e9ed13}{\text{━━━}}$ Ringroad", value=False)
     mostrar_277 = st.sidebar.checkbox(r"$\textcolor{#5E17EB}{\text{━━━}}$ BR-277 Roadway", value=False)
-    mostrar_comend = st.sidebar.checkbox(r"$\textcolor{#1C1C1E}{\text{━━━}}$ Comendador Franco Avenue", value=False)
+    mostrar_comend = st.sidebar.checkbox(r"$\textcolor{#dcdcdc}{\text{━━━}}$ Comendador Franco Avenue", value=False)
 
     st.sidebar.markdown("---")
     st.sidebar.header("Administrative Divisions")
@@ -143,12 +147,14 @@ def render_modelos_rf():
     minx, miny, maxx, maxy = bounds_fonte.total_bounds
     centro_lat = (miny + maxy) / 2
     centro_lon = (minx + maxx) / 2
+    
+    pitch_atual = 45.0 if inclinacao_45 else 0.0
 
     view_state = pdk.ViewState(
-        latitude=centro_lat,
-        longitude=centro_lon,
-        zoom=10.5,
-        pitch=0
+        latitude = centro_lat,
+        longitude = centro_lon,
+        zoom = 10.5,
+        pitch = pitch_atual
     )
 
     # ==========================================================================
@@ -240,7 +246,7 @@ def render_modelos_rf():
                 id="layer-biarticulado",
                 stroked=True,
                 filled=False,
-                get_line_color=hex_to_rgba("#D00000", 255),
+                get_line_color=hex_to_rgba("#0a0a0a", 255),
                 line_width_min_pixels=2.5,
                 pickable=False
             )
@@ -255,7 +261,7 @@ def render_modelos_rf():
                 stroked=True,
                 filled=False,
                 get_line_color=hex_to_rgba("#009E60", 255),
-                line_width_min_pixels=2.5,
+                line_width_min_pixels=2.0,
                 pickable=False
             )
         )
@@ -269,7 +275,7 @@ def render_modelos_rf():
                 stroked=True,
                 filled=False,
                 get_line_color=hex_to_rgba("#e9ed13", 255),
-                line_width_min_pixels=3.5,
+                line_width_min_pixels=2.0,
                 pickable=False
             )
         )
@@ -296,7 +302,7 @@ def render_modelos_rf():
                 id="layer-comend",
                 stroked=True,
                 filled=False,
-                get_line_color=hex_to_rgba("#1C1C1E", 255),
+                get_line_color=hex_to_rgba("#dcdcdc", 255),
                 line_width_min_pixels=2.0,
                 pickable=False
             )
