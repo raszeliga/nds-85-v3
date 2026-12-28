@@ -9,7 +9,7 @@ from matplotlib.colors import BoundaryNorm, ListedColormap
 
 
 def render_modelos_rf():
-    st.title("Random Forest Model Viewer")
+    st.title("Model Viewer")
 
     # ==========================================================================
     # 0. CONFIGURAÇÃO FIXA DA VARIÁVEL E FAIXAS
@@ -76,9 +76,6 @@ def render_modelos_rf():
     mostrar_inferidos = st.sidebar.checkbox("Inferred", value=True)
     mostrar_medidos = st.sidebar.checkbox("Measured / Observed", value=True)
     
-    st.sidebar.markdown("---")
-    st.sidebar.header("Camera")
-    inclinacao_45 = st.sidebar.checkbox("3D Tilt (45°)", value=False)
 
     st.sidebar.markdown("---")
     st.sidebar.header("Transportation Corridors")
@@ -148,13 +145,12 @@ def render_modelos_rf():
     centro_lat = (miny + maxy) / 2
     centro_lon = (minx + maxx) / 2
     
-    pitch_atual = 45.0 if inclinacao_45 else 0.0
 
     view_state = pdk.ViewState(
         latitude = centro_lat,
         longitude = centro_lon,
         zoom = 10.5,
-        pitch = pitch_atual
+        pitch = 0
     )
 
     # ==========================================================================
@@ -346,7 +342,7 @@ def render_modelos_rf():
     # ==========================================================================
     # 6. LAYOUT PRINCIPAL: MAPA + LEGENDA + ESTATÍSTICAS
     # ==========================================================================
-    col_mapa, col_graficos = st.columns([3, 2], gap="medium")
+    col_mapa, col_graficos = st.columns([5, 1], gap="small")
 
     with col_mapa:
         st.subheader("Comparison between observed and inferred data")
@@ -373,7 +369,7 @@ def render_modelos_rf():
             f"""
             <div style="font-family: sans-serif; padding: 10px 12px; background: rgba(248, 248, 248, 0.95); border-radius: 6px; border: 1px solid #dcdcdc;">
                 <div style="display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 13px; font-weight: 600; color: #222;">
-                    <span>Speed-related risk{unidade_txt}: {VARIAVEL_LABEL}</span>
+                    <span>Speed-related risk (km/h) </span>
                     <span style="font-weight: normal; color: #666; font-size: 11px;"> 5 Classes</span>
                 </div>
                 <div style="display: flex; width: 100%;">{"".join(blocos_html)}</div>
@@ -383,7 +379,7 @@ def render_modelos_rf():
         )
 
     with col_graficos:
-        st.subheader(f"Distribution: {VARIAVEL_LABEL}")
+        st.subheader("Speed (km/h)")
 
         st.markdown(
             """
@@ -401,20 +397,17 @@ def render_modelos_rf():
         )
 
         if not serie_limpa.empty:
-            m1, m2, m3 = st.columns(3)
-            m1.metric("Mean", f"{serie_limpa.mean():.2f}")
-            m2.metric("Median", f"{serie_limpa.median():.2f}")
-            m3.metric("Std Dev", f"{serie_limpa.std():.2f}")
-
-            m4, m5, _ = st.columns(3)
-            m4.metric("Minimum", f"{serie_limpa.min():.2f}")
-            m5.metric("Maximum", f"{serie_limpa.max():.2f}")
+            st.metric("Mean", f"{serie_limpa.mean():.2f}")
+            st.metric("Median", f"{serie_limpa.median():.2f}")
+            st.metric("Std Dev", f"{serie_limpa.std():.2f}")
+            st.metric("Minimum", f"{serie_limpa.min():.2f}")
+            st.metric("Maximum", f"{serie_limpa.max():.2f}")
         else:
             st.info("Sem valores numéricos válidos para exibir estatísticas.")
 
-        with st.container(border=False):
-            st.markdown("About the Database")
-            st.markdown("""
+    with st.container(border=False):
+        st.markdown("About the Database")
+        st.markdown("""
 - **V85 - Random Forest:** 85th percentile speed estimate for each segment.
 - **Base Layer:** Visual contrast with active overlays.
 - **Inferred / Measured:** Optional 100% opacity layers toggled via the sidebar.
