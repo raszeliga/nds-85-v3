@@ -40,7 +40,7 @@ def dashboard_ruas_RF():
     
     # Caminhos dos arquivos
     
-    caminho_ruas = "https://github.com/raszeliga/nds-85-v3/raw/refs/heads/main/steets/malha_viaria_curitiba_3_full.gpkg"
+    caminho_ruas = "https://github.com/raszeliga/nds-85-v3/raw/refs/heads/main/gpkg/streets/malha_viaria_curitiba_simplificado.gpkg"
     
     caminho_limite = "https://github.com/raszeliga/nds-85/raw/refs/heads/main/gpkg/bairros_dissolvido.gpkg"
     caminho_bairros = "https://github.com/raszeliga/nds-85/raw/refs/heads/main/gpkg/divisa_bairros_2.gpkg"
@@ -66,7 +66,7 @@ def dashboard_ruas_RF():
         st.stop()
     
     # --- 2. SIDEBAR: SELETORES E CAMADAS ---
-    opcoes_velocidade = ['V85', 'Mean Speed', 'V85 RF']
+    opcoes_velocidade = ["Field 85th Speed", "Field Mean Speed", "Modeling Speed"]
     colunas_disponiveis = [col for col in opcoes_velocidade if col in gdf_ruas.columns]
     
     if not colunas_disponiveis:
