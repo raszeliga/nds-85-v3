@@ -38,6 +38,35 @@ def dashboard_ruas_RF():
             gdf = gdf.to_crs(epsg=4326)
         return gdf
     
+    # para corrigir as camadas de pontos carregadas:
+    def preparar_pontos(gdf):
+        gdf_clean = gdf[gdf.geometry.notnull() & ~gdf.geometry.is_empty].copy()
+        # Garante pontos 2D (evita problemas com Point Z no deck.gl)
+        gdf_clean["geometry"] = gdf_clean.geometry.apply(
+            lambda geom: geom if not geom.has_z else gpd.GeoSeries([geom]).force_2d().iloc[0]
+        )
+        # Se houver MultiPoint, explode para Point
+        gdf_clean = gdf_clean.explode(index_parts=False)
+        df_pts = pd.DataFrame({
+            "lon": gdf_clean.geometry.x,
+            "lat": gdf_clean.geometry.y,
+        })
+        return df_pts.dropna(subset=["lon", "lat"])
+    
+    # Definição das cores
+    cor_cameras = '#004488' # Azul Cobalto
+    cor_bus_stops = '#00B4D8' # Ciano Vibrante
+    cor_traffic_lights = '#008055' # Verde Esmeralda
+    cor_roadbumps = '#4A148C' # Roxo Profundo
+    cor_stop_signs = '#65A30D' #  #76FF03 Verde-Limão Elétrico / #A3E635 Verde Pistache / #65A30D Verde Oliva Claro
+    cor_crosswalks = '#1E293B' # Cinza Chumbo / Preto
+    
+    cor_biarticulado =  '#0a0a0a' 
+    cor_linha_verde = '#009E60'
+    cor_contorno = '#6ac781'
+    cor_277 = '#5E17EB'
+    cor_comend = '#76FF03'
+    
     # Caminhos dos arquivos
     
     caminho_ruas = "https://github.com/raszeliga/nds-85-v3/raw/refs/heads/main/gpkg/streets/malha_viaria_curitiba_simplificado.gpkg"
@@ -45,12 +74,22 @@ def dashboard_ruas_RF():
     caminho_limite = "https://github.com/raszeliga/nds-85/raw/refs/heads/main/gpkg/bairros_dissolvido.gpkg"
     caminho_bairros = "https://github.com/raszeliga/nds-85/raw/refs/heads/main/gpkg/divisa_bairros_2.gpkg"
     
+    # Caminho para variáveis pontuais
+    caminho_speed_cameras = 'https://github.com/raszeliga/nds-85-v3/raw/refs/heads/main/gpkg/streets/elements/osm_speed_cameras.gpkg'
+    caminho_bus_stops = 'https://github.com/raszeliga/nds-85-v3/raw/refs/heads/main/gpkg/streets/elements/pontosLinha.gpkg'
+    caminho_traffic_lights = 'https://github.com/raszeliga/nds-85-v3/raw/refs/heads/main/gpkg/streets/elements/osm_traffic_signals.gpkg'
+    caminho_roadbumps = 'https://github.com/raszeliga/nds-85-v3/raw/refs/heads/main/gpkg/streets/elements/mapillary-warning-road-bump-g2.gpkg'
+    caminho_stop_signs = 'https://github.com/raszeliga/nds-85-v3/raw/refs/heads/main/gpkg/streets/elements/mapillary-regulatory-stop-g1.gpkg'
+    caminho_crosswalk = 'https://github.com/raszeliga/nds-85-v3/raw/refs/heads/main/gpkg/streets/elements/mapillary-crosswalk-zebra.gpkg'
+    
     # Caminhos dos corredores de transporte
     caminho_biarticulado = "https://github.com/raszeliga/nds-85/raw/refs/heads/main/gpkg/eixos_biarticulados_dissolv_v3a.gpkg"
     caminho_linha_verde = "https://github.com/raszeliga/nds-85/raw/refs/heads/main/gpkg/Linha_Verde_Dissolv_2.gpkg"
     caminho_contorno = "https://github.com/raszeliga/nds-85/raw/refs/heads/main/gpkg/Contorno_dissolv.gpkg"
     caminho_br277 = "https://github.com/raszeliga/nds-85/raw/refs/heads/main/gpkg/BR-277.gpkg"
     caminho_comend = "https://github.com/raszeliga/nds-85/raw/refs/heads/main/gpkg/comend_franco.gpkg"
+    
+    
     
     try:
         gdf_ruas = carregar_camada(caminho_ruas)
@@ -61,6 +100,13 @@ def dashboard_ruas_RF():
         gdf_contorno = carregar_camada(caminho_contorno)
         gdf_277 = carregar_camada(caminho_br277)
         gdf_comend = carregar_camada(caminho_comend)
+        gdf_speed_cameras = carregar_camada(caminho_speed_cameras)
+        gdf_bus_stops = carregar_camada(caminho_bus_stops)
+        gdf_traffic_lights = carregar_camada(caminho_traffic_lights)
+        gdf_roadbumps = carregar_camada(caminho_roadbumps)
+        gdf_stop_signs = carregar_camada(caminho_stop_signs)
+        gdf_crosswalk = carregar_camada(caminho_crosswalk)
+        
     except Exception as e:
         st.error(f"Erro ao carregar os arquivos GPKG: {e}")
         st.stop()
@@ -83,14 +129,22 @@ def dashboard_ruas_RF():
     espessura_linha = st.sidebar.slider("Line Width (px)", min_value=0.5, max_value=5.0, value=4.0, step=0.5)
     # inclinacao_45 = st.sidebar.checkbox("3D Tilt (45°)", value=False)
     
+    st.sidebar.markdown("---")
+    st.sidebar.header("Road Elements")
+    mostrar_speed_cameras = st.sidebar.checkbox(rf"$\textcolor{{{cor_cameras}}}{{\text{{●}}}}$ Speed Cameras", value=False) 
+    mostrar_bus_stops = st.sidebar.checkbox(rf"$\textcolor{{{cor_bus_stops}}}{{\text{{●}}}}$ Bus Stops", value=False) 
+    mostrar_traffic_lights = st.sidebar.checkbox(rf"$\textcolor{{{cor_traffic_lights}}}{{\text{{●}}}}$ Traffic Lights", value=False) 
+    mostrar_roadbumps = st.sidebar.checkbox(rf"$\textcolor{{{cor_roadbumps}}}{{\text{{●}}}}$ Roadbumps Signs", value=False) 
+    mostrar_stop_signs = st.sidebar.checkbox(rf"$\textcolor{{{cor_stop_signs}}}{{\text{{●}}}}$ Stop Signs", value=False) 
+    mostrar_crosswalk = st.sidebar.checkbox(rf"$\textcolor{{{cor_crosswalks}}}{{\text{{●}}}}$ Crosswalk Signs", value=False) 
     
     st.sidebar.markdown("---")
     st.sidebar.header("Transportation Corridors")
-    mostrar_biarticulado = st.sidebar.checkbox(r"$\textcolor{#0a0a0a}{\text{━━━}}$ Structuring Axes", value=False)
-    mostrar_linha_verde = st.sidebar.checkbox(r"$\textcolor{#009E60}{\text{━━━}}$ Linha Verde", value=False)
-    mostrar_contorno = st.sidebar.checkbox(r"$\textcolor{#6ac781}{\text{━━━}}$ Ringroad", value=False)
-    mostrar_277 = st.sidebar.checkbox(r"$\textcolor{#5E17EB}{\text{━━━}}$ Roadway BR-277", value=False)
-    mostrar_comend = st.sidebar.checkbox(r"$\textcolor{#dcdcdc}{\text{━━━}}$ Av das Torres", value=False)
+    mostrar_biarticulado = st.sidebar.checkbox(rf"$\textcolor{{{cor_biarticulado}}}{{\text{{━━━}}}}$ Structuring Axes", value=False)
+    mostrar_linha_verde = st.sidebar.checkbox(rf"$\textcolor{{{cor_linha_verde}}}{{\text{{━━━}}}}$ Linha Verde", value=False)
+    mostrar_contorno = st.sidebar.checkbox(rf"$\textcolor{{{cor_contorno}}}{{\text{{━━━}}}}$ Ringroad", value=False)
+    mostrar_277 = st.sidebar.checkbox(rf"$\textcolor{{{cor_277}}}{{\text{{━━━}}}}$ Roadway BR-277", value=False)
+    mostrar_comend = st.sidebar.checkbox(rf"$\textcolor{{{cor_comend}}}{{\text{{━━━}}}}$ Comendador Franco Avenue", value=False)
     
     st.sidebar.markdown("---")
     st.sidebar.header("Administrative Divisions")
@@ -175,21 +229,22 @@ def dashboard_ruas_RF():
         )
     ]
     
-    # Camadas opcionais (ligar/desligar pela sidebar)
+    # Camadas ligar/desligar pela sidebar:
+   
     if mostrar_biarticulado:
         camadas.append(pdk.Layer("GeoJsonLayer",
                                  gdf_biarticulado.__geo_interface__,
                                  id="biart",
                                  stroked=True,
                                  filled=False,
-                                 get_line_color=hex_to_rgba("#0a0a0a"),
+                                 get_line_color=hex_to_rgba(cor_biarticulado),
                                  line_width_min_pixels=2.5))
     if mostrar_linha_verde:
         camadas.append(pdk.Layer("GeoJsonLayer",
                                  gdf_linha_verde.__geo_interface__,
                                  id="lv", stroked=True,
                                  filled=False,
-                                 get_line_color=hex_to_rgba("#009E60"),
+                                 get_line_color=hex_to_rgba(cor_linha_verde),
                                  line_width_min_pixels=2.5))
     if mostrar_contorno:
         camadas.append(pdk.Layer("GeoJsonLayer",
@@ -197,7 +252,7 @@ def dashboard_ruas_RF():
                                  id="cont",
                                  stroked=True,
                                  filled=False,
-                                 get_line_color=hex_to_rgba("#6ac781"),
+                                 get_line_color=hex_to_rgba(cor_contorno),
                                  line_width_min_pixels=2.0))
     if mostrar_277:
         camadas.append(pdk.Layer("GeoJsonLayer",
@@ -205,7 +260,7 @@ def dashboard_ruas_RF():
                                  id="br277",
                                  stroked=True,
                                  filled=False,
-                                 get_line_color=hex_to_rgba("#5E17EB"),
+                                 get_line_color=hex_to_rgba(cor_277),
                                  line_width_min_pixels=2.0))
     if mostrar_comend:
         camadas.append(pdk.Layer("GeoJsonLayer",
@@ -213,7 +268,7 @@ def dashboard_ruas_RF():
                                  id="comend",
                                  stroked=True,
                                  filled=False,
-                                 get_line_color=hex_to_rgba("#dcdcdc"),
+                                 get_line_color=hex_to_rgba(cor_comend),
                                  line_width_min_pixels=2.0))
     if mostrar_bairros:
         camadas.append(pdk.Layer("GeoJsonLayer",
@@ -223,6 +278,55 @@ def dashboard_ruas_RF():
                                  filled=False,
                                  get_line_color=[90, 90, 90, 180],
                                  line_width_min_pixels=1.0))
+        
+
+    def camada_pontos(gdf, layer_id, cor_hex, mostrar):
+        if not mostrar:
+            return None
+        df_pts = preparar_pontos(gdf)
+        if df_pts.empty:
+            return None
+        return pdk.Layer(
+            "ScatterplotLayer",
+            data=df_pts,
+            id=layer_id,
+            get_position=["lon", "lat"],
+            get_fill_color=hex_to_rgba(cor_hex, alpha=180),
+            get_radius=25,
+            radius_min_pixels=5,
+            radius_max_pixels=18,
+            stroked=True,
+            get_line_color=[255, 255, 255, 220],
+            line_width_min_pixels=1,
+            pickable=False,
+        )
+    
+    pontos_cfg = [
+        (gdf_speed_cameras, "speed_cameras", cor_cameras, mostrar_speed_cameras),
+        (gdf_bus_stops, "bus_stops", cor_bus_stops, mostrar_bus_stops),
+        (gdf_traffic_lights, "traffic_lights", cor_traffic_lights, mostrar_traffic_lights),
+        (gdf_roadbumps, "roadbumps", cor_roadbumps, mostrar_roadbumps),
+        (gdf_stop_signs, "stop_signs", cor_stop_signs, mostrar_stop_signs),
+        (gdf_crosswalk, "crosswalks", cor_crosswalks, mostrar_crosswalk),
+    ]
+    
+    for gdf_pt, lid, cor_pt, flag in pontos_cfg:
+        layer = camada_pontos(gdf_pt, lid, cor_pt, flag)
+        if layer is not None:
+            camadas.append(layer)
+
+
+
+###################
+       
+
+
+    
+
+
+
+
+####################    
     
     tooltip = {
         "html": f"<b>{coluna_selecionada}:</b> {{valor_formatado}} km/h",
